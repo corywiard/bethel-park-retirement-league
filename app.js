@@ -309,8 +309,26 @@ function trophies(id){
     ${tile(highs,"Weekly high scores","top score in the league that week")}
     ${tile(best?f2(best.s):"—","Best week",best?`${best.y}, ${best.po?"playoffs wk "+best.w:"week "+best.w}`:"")}
     ${tile(bestSeason?f1(bestSeason.pf):"—","Best season (PF)",bestSeason?bestSeason.y:"")}
-    ${tile(last.length,"Last-place finishes",last.length?last.join(", "):"never",last.length?"shame":"")}
-  </div>`;
+  </div>
+  ${wallOfShame(id,tile)}`;
+}
+/* Wall of shame: regular season + championship-bracket games only (no toilet bowl / consolation) */
+function wallOfShame(id,tile){
+  const mine=ALLG.filter(g=>(g.a===id||g.b===id)&&ownedBy(id,g.y));
+  const scores=mine.map(g=>g.a===id?g.fa:g.fb);
+  const u100=scores.filter(x=>x<100).length,u110=scores.filter(x=>x<110).length;
+  let low=null;for(const g of mine){const s=g.a===id?g.fa:g.fb;if(!low||s<low.s)low={s,y:g.y,w:g.w,po:g.po};}
+  const vs={};
+  for(const g of COUNTED){if(g.a!==id&&g.b!==id)continue;const o=g.a===id?g.b:g.a,v=winnerOf(g);const r=vs[o]??={w:0,l:0};if(v===id)r.w++;else if(v===o)r.l++;}
+  const worst=Object.entries(vs).map(([o,r])=>({o:+o,...r,p:r.w/((r.w+r.l)||1)})).filter(r=>r.w+r.l>0).sort((a,b)=>a.p-b.p||b.l-a.l)[0];
+  const ihop=pastFor(id).filter(p=>p.own&&p.fin===10).map(p=>p.y);
+  return `<h3 class="shame-h">Wall of shame</h3><div class="stats shamewall">
+    ${tile(u100,"Games under 100",low?`low: ${f2(low.s)} (${low.y}, ${low.po?"playoffs":"wk "+low.w})`:"","shame")}
+    ${tile(u110,"Games under 110","includes the sub-100 games","shame")}
+    ${tile(worst?`${worst.w}–${worst.l}`:"—","Worst record vs. one manager",worst?`vs. ${esc(T[worst.o].owner)}`:"","shame")}
+    ${tile(ihop.length,"IHOP appearances",ihop.length?ihop.join(", "):"never","shame")}
+  </div>
+  <p class="note" style="margin-top:8px">Counts regular-season and playoff games since 2021; toilet bowl games aren't included. IHOP appearance = finishing last in the regular-season standings.</p>`;
 }
 
 /* ---------- moves ---------- */
