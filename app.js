@@ -196,7 +196,25 @@ function vHistory(){
     ${fact("Worst regular season",`${worst.w}–${worst.l}`,`${esc(worst.name)}, ${worst.y}`)}
   </div>
   <h3>All-time table</h3><div class="scroll"><table><thead><tr><th>Manager</th><th class="n">Titles</th><th class="n">Finals</th><th class="n hide-s">Playoffs</th><th class="n">W–L</th><th class="n hide-s">Win %</th><th class="n hide-s">Avg finish</th></tr></thead><tbody>${rows}</tbody></table></div>
-  <p class="note" style="margin-top:10px">W–L is regular season and includes ${SEASON} games so far. Playoffs counts seasons seeded in the top ${PLAYOFF_TEAMS}. Avg finish uses the playoff result for playoff teams and the regular-season standing for everyone else. Zac Taylor's totals start in 2022; the 2021 season, when Nathaniel Wang ran that team, isn't counted for him.</p>`;
+  <p class="note" style="margin-top:10px">W–L is regular season and includes ${SEASON} games so far. Playoffs counts seasons seeded in the top ${PLAYOFF_TEAMS}. Avg finish uses the playoff result for playoff teams and the regular-season standing for everyone else. Zac Taylor's totals start in 2022; the 2021 season, when Nathaniel Wang ran that team, isn't counted for him.</p>
+  ${careerMoves()}`;
+}
+/* career trades and pickups: ESPN's official per-season counters (past seasons in DATA.moves, this season in cur.json) */
+function careerMoves(){
+  const per=(id,y)=>y===SEASON?(CUR.teams.find(r=>r[0]===id)||[]).slice(12,16):(DATA.moves[y]||{})[id];
+  const yrs=[...Object.keys(DATA.moves).map(Number),SEASON];
+  const rows=TEAMS.map(t=>{let p=0,d=0,tr=0,f=0,n=0;
+    for(const y of yrs){if(!ownedBy(t.id,y))continue;const v=per(t.id,y);if(!v||!v.length)continue;n++;p+=v[0];d+=v[1];tr+=v[2];f+=v[3];}
+    return {t,p,d,tr,f,n};}).sort((a,b)=>b.p-a.p||b.tr-a.tr);
+  const maxP=Math.max(...rows.map(r=>r.p),1);
+  const body=rows.map(r=>`<tr><td><a class="tl" href="#team-${r.t.id}">${badge(r.t)}<span>${esc(r.t.owner)}</span></a></td>
+    <td class="n pk"><div class="ob"><i style="width:${(r.p/maxP*100).toFixed(1)}%;background:var(--pylon)"></i></div><b>${r.p}</b></td>
+    <td class="n hide-s">${r.d}</td><td class="n">${r.tr}</td><td class="n">${r.n?(r.p/r.n).toFixed(1):"—"}</td><td class="n hide-s">$${r.f}</td></tr>`).join("");
+  const top=rows[0],trader=[...rows].sort((a,b)=>b.tr-a.tr)[0],still=[...rows].sort((a,b)=>a.p-b.p)[0];
+  return `<h3>Trades and pickups</h3>
+  <p style="margin:0 0 12px"><b>Most pickups:</b> ${esc(top.t.owner)} (${top.p}) · <b>Most trades:</b> ${esc(trader.t.owner)} (${trader.tr}) · <b>Fewest pickups:</b> ${esc(still.t.owner)} (${still.p})</p>
+  <div class="scroll"><table><thead><tr><th>Manager</th><th class="n">Pickups</th><th class="n hide-s">Drops</th><th class="n">Trades</th><th class="n">Pickups / season</th><th class="n hide-s">FAAB spent</th></tr></thead><tbody>${body}</tbody></table></div>
+  <p class="note" style="margin-top:10px">Career totals from ESPN's transaction counts, 2021 through this season so far. Pickups include waiver claims and free agents. FAAB (waiver budget) started in 2025. Nathaniel Wang's 2021 moves aren't counted for Zac Taylor.</p>`;
 }
 
 /* ---------- all games (for head to head, trophies, brackets) ---------- */
@@ -331,32 +349,6 @@ function wallOfShame(id,tile){
   <p class="note" style="margin-top:8px">Counts regular-season and playoff games since 2021; toilet bowl games aren't included. IHOP appearance = finishing last in the regular-season standings.</p>`;
 }
 
-/* ---------- moves ---------- */
-let mvType="all",mvTeam=0,mvLimit=40;
-const fmtDay=m=>new Date(m*60000).toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"America/New_York"});
-function vMoves(){
-  const tx=(CUR.tx||[]).slice().sort((a,b)=>b[0]-a[0]);
-  const kind=t=>t[1][0][0]==="T"?"trade":t[1].some(m=>m[0]==="W")?"waiver":"fa";
-  const teamsIn=t=>new Set(t[1].flatMap(m=>m[0]==="T"?[m[2],m[3]]:[m[2]]));
-  const list=tx.filter(t=>(mvType==="all"||kind(t)===mvType)&&(!mvTeam||teamsIn(t).has(mvTeam)));
-  const counts=Object.fromEntries(TEAMS.map(t=>[t.id,{adds:0,trades:0}]));
-  for(const t of tx){if(kind(t)==="trade")for(const id of teamsIn(t))counts[id]&&counts[id].trades++;else for(const m of t[1])if(m[0]!=="D"&&counts[m[2]])counts[m[2]].adds++;}
-  const maxA=Math.max(...Object.values(counts).map(c=>c.adds),1);
-  const activity=[...TEAMS].sort((a,b)=>counts[b.id].adds-counts[a.id].adds).map(t=>`<div class="act"><span class="tl">${badge(t)}<span>${esc(t.owner)}</span></span><div class="abar"><i style="width:${counts[t.id].adds/maxA*100}%"></i></div><span class="n">${counts[t.id].adds} adds · ${counts[t.id].trades} trade${counts[t.id].trades===1?"":"s"}</span></div>`).join("");
-  const row=t=>{const k=kind(t);
-    if(k==="trade"){const sides={};for(const m of t[1])(sides[m[2]]??={to:m[3],ps:[]}).ps.push(m[1]);
-      const ids=Object.keys(sides).map(Number);
-      return `<li class="mv"><span class="when">${fmtDay(t[0])}</span><span class="kind trade">Trade</span><div>${ids.map(f=>`<p><a class="tl" href="#team-${f}">${badge(T[f])}<b>${esc(T[f].owner)}</b></a> sends ${sides[f].ps.map(esc).join(", ")} to ${esc(T[sides[f].to].owner)}</p>`).join("")}</div></li>`;}
-    const id=t[1][0][2],adds=t[1].filter(m=>m[0]!=="D"),drops=t[1].filter(m=>m[0]==="D");
-    return `<li class="mv"><span class="when">${fmtDay(t[0])}</span><span class="kind ${k}">${k==="waiver"?"Waivers":"Free agent"}</span><div><p><a class="tl" href="#team-${id}">${badge(T[id])}<b>${esc(T[id].owner)}</b></a> ${adds.length?`added ${adds.map(m=>esc(m[1])).join(", ")}`:""}${adds.length&&drops.length?", ":""}${drops.length?`dropped ${drops.map(m=>esc(m[1])).join(", ")}`:""}</p></div></li>`;};
-  const seg=`<div class="seg" role="group" aria-label="Move type">${[["all","All"],["trade","Trades"],["waiver","Waivers"],["fa","Free agents"]].map(([k,l])=>`<button data-mv="${k}" aria-pressed="${mvType===k}">${l}</button>`).join("")}</div>`;
-  const sel=`<label class="tsel">Team <select id="mvteam"><option value="0">All teams</option>${[...TEAMS].sort((a,b)=>a.owner.localeCompare(b.owner)).map(t=>`<option value="${t.id}" ${t.id===mvTeam?"selected":""}>${esc(t.owner)} — ${esc(t.name)}</option>`).join("")}</select></label>`;
-  return `<h2>Trades and pickups</h2><p class="note">Every completed trade, waiver claim and free-agent move this season, newest first.</p>
-  <h3>Most active</h3><div class="acts">${activity}</div>
-  <h3>All moves</h3><div class="mvbar">${seg}${sel}</div>
-  ${list.length?`<ul class="mvs">${list.slice(0,mvLimit).map(row).join("")}</ul>${list.length>mvLimit?`<button class="more" data-more>Show more (${list.length-mvLimit} left)</button>`:""}`:`<p class="note">No moves match.</p>`}`;
-}
-
 /* ---------- playoff odds (simulation) ---------- */
 const SIMS=10000;
 let ODDS=null;
@@ -453,7 +445,6 @@ function route(){
   else if(h==="history"){v=h;html=vHistory();}
   else if(h==="playoffs"){v=h;html=vPlayoffs();}
   else if(h==="h2h"){v=h;html=vH2H();}
-  else if(h==="moves"){v=h;html=vMoves();}
   else if(h.startsWith("team-")){v="teams";html=vTeam(+h.slice(5));}
   else html=vMatchups(curWeek);
   view.innerHTML=html;
@@ -462,15 +453,12 @@ function route(){
 }
 view.addEventListener("change",e=>{
   if(e.target.id==="pa"||e.target.id==="pb"){h2hA=+document.getElementById("pa").value;h2hB=+document.getElementById("pb").value;document.getElementById("pairbox").innerHTML=vPair();}
-  if(e.target.id==="mvteam"){mvTeam=+e.target.value;mvLimit=40;view.innerHTML=vMoves();}
 });
 view.addEventListener("click",e=>{
   const hb=e.target.closest("[data-h2h]");if(hb){h2hMode=hb.dataset.h2h;view.innerHTML=vH2H();return;}
   const pr=e.target.closest("[data-pair]");if(pr){[h2hA,h2hB]=pr.dataset.pair.split(",").map(Number);document.getElementById("pairbox").innerHTML=vPair();document.getElementById("pair").scrollIntoView({behavior:"smooth"});return;}
   const lk=e.target.closest("[data-luck]");if(lk){e.preventDefault();luckYear=+lk.dataset.luck;view.innerHTML=vStandings();return;}
   const py=e.target.closest("[data-poy]");if(py){e.preventDefault();poYear=+py.dataset.poy;view.innerHTML=vPlayoffs();return;}
-  const mv=e.target.closest("[data-mv]");if(mv){mvType=mv.dataset.mv;mvLimit=40;view.innerHTML=vMoves();return;}
-  if(e.target.closest("[data-more]")){mvLimit+=60;view.innerHTML=vMoves();return;}
   const sb=e.target.closest("[data-stand]");
   if(sb){standMode=sb.dataset.stand;try{localStorage.setItem("standMode",standMode)}catch(err){}view.innerHTML=vStandings();return;}
   const ry=e.target.closest("[data-ry]");
