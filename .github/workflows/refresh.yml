@@ -2,7 +2,12 @@ name: Refresh league data and publish site
 
 on:
   schedule:
-    - cron: "32 12 * * 2"   # Tuesdays 7:32 AM Eastern (12:32 UTC)
+    # GitHub sometimes skips scheduled runs, so there are backups. A run with
+    # nothing new to save changes nothing.
+    - cron: "32 12 * * 2"   # Tuesday 7:32 AM Eastern
+    - cron: "47 15 * * 2"   # Tuesday 10:47 AM Eastern (backup)
+    - cron: "17 21 * * 2"   # Tuesday 4:17 PM Eastern (backup)
+    - cron: "23 13 * * 3"   # Wednesday 8:23 AM Eastern (backup)
   workflow_dispatch:        # "Run workflow" button on the Actions tab
   push:
     branches: [main]
@@ -30,14 +35,12 @@ jobs:
           node-version: 22
 
       - name: Pull latest data from ESPN
-        if: github.event_name != 'push'
         env:
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           ESPN_SWID: ${{ secrets.ESPN_SWID }}
         run: node scripts/refresh.mjs
 
       - name: Save data to the repository
-        if: github.event_name != 'push'
         run: |
           if git diff --quiet cur.json; then echo "No changes"; exit 0; fi
           git config user.name "github-actions[bot]"
