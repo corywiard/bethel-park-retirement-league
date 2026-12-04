@@ -49,6 +49,9 @@ jobs:
           git commit -m "Weekly data refresh"
           git push
 
+      - name: Stamp file versions so browsers load the latest code
+        run: sed -i "s/__V__/${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}/g" index.html
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3
