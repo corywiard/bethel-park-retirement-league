@@ -139,6 +139,20 @@ select:focus-visible{outline:3px solid var(--pylon);outline-offset:2px}
 .lk i{position:absolute;top:0;bottom:0;border-radius:5px}.lk i.pos{background:var(--win)}.lk i.neg{background:var(--pylon)}
 b.pos{color:var(--win)}b.neg{color:var(--pylon)}.luckcell{white-space:nowrap}
 .seg{flex-wrap:wrap}
+.ihop-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px);gap:20px;align-items:center;background:#1f3a8a;color:#fff;border-radius:14px;padding:clamp(18px,3vw,32px);background-image:radial-gradient(circle at 85% 20%,#ffffff22,transparent 55%)}
+.ihop-hero h2{font-size:clamp(40px,7vw,64px);margin:0 0 6px;letter-spacing:.02em}.ihop-hero p{margin:0;max-width:52ch;opacity:.92}
+.ihop-hero .stack{width:100%;max-width:220px;justify-self:end}
+@media(max-width:600px){.ihop-hero{grid-template-columns:minmax(0,1fr)}.ihop-hero .stack{max-width:150px;justify-self:start}}
+.iws{display:grid;gap:8px}.iw{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.iw small,.ipc small{color:var(--mute);font-weight:400}.ob.big{width:100%;height:12px}.ob.big i{background:#c2410c}.iwp{font:700 22px "Barlow Condensed";min-width:52px;text-align:right}
+@media(max-width:600px){.iw{grid-template-columns:minmax(0,1fr) auto}.iw .ob{display:none}}
+.ipcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:12px;margin-top:14px}
+.ipc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative}
+.ipc.served{border-color:#d99a4e;background:color-mix(in srgb,#d99a4e 9%,var(--card))}
+.ip-yr{position:absolute;top:10px;right:14px;font:800 30px/1 "Barlow Condensed";color:var(--mute)}
+.ip-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 6px}
+.ip-stats div{background:var(--bg);border-radius:8px;padding:8px 10px}.ip-stats span{display:block;font-size:12px;color:var(--mute)}.ip-stats b{font:700 20px "Barlow Condensed"}
+.ip-when{font-size:13px;color:var(--mute);margin:6px 0 0}
 footer{color:var(--mute);font-size:14px;text-align:center}
 .back{display:inline-flex;align-items:center;min-height:44px;text-decoration:none;color:var(--mute);font-weight:600}
 @media(max-width:600px){table{font-size:14px}th,td{padding:9px 8px}.score{font-size:30px}.hide-s{display:none}}
@@ -159,6 +173,7 @@ footer{color:var(--mute);font-size:14px;text-align:center}
       <a href="#teams" data-v="teams">Teams</a>
       <a href="#h2h" data-v="h2h">Head to head</a>
       <a href="#history" data-v="history">League history</a>
+      <a href="#ihop" data-v="ihop">IHOP</a>
     </nav>
   </div></div>
 </header>

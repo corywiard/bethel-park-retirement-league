@@ -368,7 +368,7 @@ function runOdds(){
     if(live==null)return M[id]+S[id]*z();
     const p=proj??M[id],rem=Math.max(0,p-live),frac=Math.min(1,rem/M[id]);
     return live+rem+S[id]*Math.sqrt(frac)*z();};
-  const t=Object.fromEntries(ids.map(id=>[id,{po:0,bye:0,top:0,title:0,wins:0}]));
+  const t=Object.fromEntries(ids.map(id=>[id,{po:0,bye:0,top:0,title:0,wins:0,last:0}]));
   const better=(w,pf)=>(a,b)=>w[b]-w[a]||pf[b]-pf[a];
   for(let n=0;n<SIMS;n++){
     const w={},pf={};for(const r of ST){w[r.id]=r.w;pf[r.id]=r.pf;}
@@ -382,12 +382,12 @@ function runOdds(){
     const seeds=[null,...leaders,...rest];
     for(const id of ids)t[id].wins+=w[id];
     for(let s=1;s<=PLAYOFF_TEAMS;s++)t[seeds[s]].po++;
-    t[seeds[1]].bye++;t[seeds[2]].bye++;t[seeds[1]].top++;
+    t[seeds[1]].bye++;t[seeds[2]].bye++;t[seeds[1]].top++;t[ids.slice().sort(cmp).at(-1)].last++;
     const play=(a,b)=>draw(a,null)>=draw(b,null)?a:b;
     const w36=play(seeds[3],seeds[6]),w45=play(seeds[4],seeds[5]);
     t[play(play(seeds[1],w45),play(seeds[2],w36))].title++;
   }
-  ODDS=Object.fromEntries(ids.map(id=>[id,{po:t[id].po/SIMS,bye:t[id].bye/SIMS,top:t[id].top/SIMS,title:t[id].title/SIMS,wins:t[id].wins/SIMS}]));
+  ODDS=Object.fromEntries(ids.map(id=>[id,{po:t[id].po/SIMS,bye:t[id].bye/SIMS,top:t[id].top/SIMS,title:t[id].title/SIMS,wins:t[id].wins/SIMS,last:t[id].last/SIMS}]));
   return ODDS;
 }
 const pct=(v,lock)=>lock==="yes"?"100%":lock==="no"?"0%":v>=0.995?"&gt;99%":v<0.005?"&lt;1%":Math.round(v*100)+"%";
@@ -432,6 +432,49 @@ function vLuck(){
   <div class="scroll"><table><thead><tr><th>Team</th><th class="n">Actual</th><th class="n hide-s">All-play</th><th class="n">All-play %</th><th class="n hide-s">Expected W</th><th style="min-width:150px">Luck (wins)</th></tr></thead><tbody>${body}</tbody></table></div>`:`<p class="note">No finished weeks yet.</p>`}`;
 }
 
+/* ---------- IHOP ---------- */
+function vIHOP(){
+  const yrs=Object.keys(HIST).map(Number).sort((a,b)=>b-a);
+  const P=Object.fromEntries((DATA.ihop||[]).map(r=>[r.year,r]));
+  const o=runOdds(),gamesLeft=REG_WEEKS-lastFinal;
+  /* this season's watch */
+  const watch=[...ST].sort((a,b)=>o[b.id].last-o[a.id].last).filter(r=>o[r.id].last>=0.005||r.rank===ST.length).slice(0,5);
+  const watchRows=watch.map(r=>{const t=T[r.id],x=o[r.id].last;
+    return `<div class="iw"><span class="tl">${badge(t)}<span><b>${esc(t.owner)}</b><br><small>${esc(t.name)} · ${r.w}–${r.l}</small></span></span>
+      <div class="ob big"><i style="width:${(x*100).toFixed(1)}%"></i></div><b class="iwp">${pct(x)}</b></div>`;}).join("");
+  /* past last-place finishers */
+  const cards=yrs.map(y=>{
+    const row=HIST[y].teams.find(t=>t[9]===HIST[y].teams.length)||HIST[y].teams.find(t=>t[9]===10);
+    const id=row[0],name=clean(row[1]),owner=clean(row[2]),p=P[y];
+    const stat=(k,v)=>v?`<div><span>${k}</span><b>${esc(v)}</b></div>`:"";
+    const pun=p?`<div class="ip-stats">
+        ${stat("Cakes eaten",p.cakes)}${stat("Time at IHOP",p.timeThere)}${stat("Eating time",p.timeForCakes)}${stat("Per cake",p.perCake)}
+      </div>
+      <p class="ip-when">Served ${esc(p.date)} · arrived ${esc(p.start)}${p.firstBite?` · first bite ${esc(p.firstBite)}`:""} · last bite ${esc(p.lastBite)} · left ${esc(p.end)}</p>`
+      :`<p class="ip-when">No punishment stats recorded for this season.</p>`;
+    return `<article class="ipc ${p?"served":""}"><div class="ip-yr">${y}</div>
+      <a class="tl" href="#team-${id}">${badge(T[id])}<span><b>${esc(owner)}</b><br><small>${esc(name)} · ${row[3]}–${row[4]} · ${f1(row[6])} PF</small></span></a>
+      ${pun}</article>`;}).join("");
+  const served=(DATA.ihop||[]);
+  const totalCakes=served.reduce((a,r)=>a+(+r.cakes||0),0);
+  const fastest=served.filter(r=>r.perCake).sort((a,b)=>parseFloat(a.perCake)-parseFloat(b.perCake))[0];
+  return `<section class="ihop-hero"><div><h2>IHOP</h2><p>Finish last in the regular season and you're headed to IHOP. These are the league's last-place finishers and how their pancake punishment went.</p></div>
+    <svg class="stack" viewBox="0 0 160 120" aria-hidden="true">
+      <ellipse cx="80" cy="108" rx="70" ry="10" fill="#0003"/>
+      <ellipse cx="80" cy="100" rx="66" ry="12" fill="#e9e3d6"/>
+      ${[0,1,2,3,4,5].map(i=>`<ellipse cx="80" cy="${92-i*11}" rx="${56-i}" ry="11" fill="#b8742f"/><ellipse cx="80" cy="${89-i*11}" rx="${55-i}" ry="9.5" fill="#d99a4e"/>`).join("")}
+      <path d="M40 36 q10 22 4 40 q8-6 10 6 q6-16 12-2 q4-14 14 0 q6-12 14 2 q4-14 8-4 q2-20 6-38 Z" fill="#6b2f0f" opacity=".85"/>
+      <rect x="70" y="22" width="20" height="10" rx="3" fill="#ffe9a8"/><rect x="72" y="20" width="16" height="4" rx="2" fill="#fff6d6"/>
+    </svg></section>
+  <h3>IHOP watch: ${SEASON}</h3>
+  <p class="note">Chance of finishing last this season, from the same ${SIMS.toLocaleString()} simulations as the playoff odds${gamesLeft>0?`, with ${gamesLeft} week${gamesLeft===1?"":"s"} left`:""}.</p>
+  <div class="iws">${watchRows}</div>
+  <h3>Past IHOP appearances</h3>
+  ${served.length?`<div class="stats"><div class="stat"><b>${served.length}</b><span>Punishments served</span></div><div class="stat"><b>${totalCakes}</b><span>Pancakes eaten in total</span></div>${fastest?`<div class="stat"><b>${esc(fastest.perCake.replace(/ per cake/i,""))}</b><span>Best pace per cake<br>${esc(fastest.loser)}, ${fastest.year}</span></div>`:""}</div>`:""}
+  <div class="ipcs">${cards}</div>
+  <p class="note" style="margin-top:10px">Last place = 10th in the regular-season standings. Punishment stats come from the league's IHOP Punishment History sheet.</p>`;
+}
+
 /* ---------- routing ---------- */
 const view=document.getElementById("view");
 document.getElementById("wkpill").textContent=WK[CURRENT_WEEK]&&status(CURRENT_WEEK)==="live"?`Week ${CURRENT_WEEK} · Live`:`Week ${Math.min(CURRENT_WEEK,MAXW)}`;
@@ -443,6 +486,7 @@ function route(){
   else if(h==="standings"){v=h;html=vStandings();}
   else if(h==="teams"){v=h;html=vTeams();}
   else if(h==="history"){v=h;html=vHistory();}
+  else if(h==="ihop"){v=h;html=vIHOP();}
   else if(h==="playoffs"){v=h;html=vPlayoffs();}
   else if(h==="h2h"){v=h;html=vH2H();}
   else if(h.startsWith("team-")){v="teams";html=vTeam(+h.slice(5));}
