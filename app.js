@@ -197,7 +197,7 @@ function vHistory(){
     ${fact(`Top week of ${SEASON}`,f2(hi.s),`${esc(T[hi.id].name)}, week ${hi.w}`)}
     ${fact("Worst regular season",`${worst.w}–${worst.l}`,`${esc(worst.name)}, ${worst.y}`)}
   </div>
-  <h3>All-time table</h3><p class="swipe">Swipe the table sideways to see every column →</p><div class="scroll"><table class="alltime sortable"><thead><tr><th>Manager</th><th class="n">Titles</th><th class="n">Finals</th><th class="n">Playoffs</th><th class="n c">W–L</th><th class="n c">Playoff<br>W–L</th><th class="n">Win %</th><th class="n">Avg finish</th><th class="n">Points for</th><th class="n">Points against</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <h3>All-time table</h3><p class="swipe">Swipe the table sideways to see every column →</p><div class="scroll"><table class="alltime sortable"><thead><tr><th>Manager</th><th class="n">Titles</th><th class="n">Finals</th><th class="n">Playoffs</th><th class="n c">W–L</th><th class="n c">Playoff<br>W–L</th><th class="n">Win %</th><th class="n lowbest">Avg finish</th><th class="n">Points for</th><th class="n">Points against</th></tr></thead><tbody>${rows}</tbody></table></div>
   <p class="note" style="margin-top:10px">W–L is regular season and includes ${SEASON} games so far. Playoff W–L counts championship-bracket games only; once a team is knocked out, its consolation games don't count. First-round byes aren't wins. Points for and against are regular-season totals, including ${SEASON}. Playoffs counts seasons seeded in the top ${PLAYOFF_TEAMS}. Avg finish uses the playoff result for playoff teams and the regular-season standing for everyone else. Zac Taylor's totals start in 2022; the 2021 season, when Nathaniel Wang ran that team, isn't counted for him.</p>
   ${careerMoves()}`;
 }
@@ -480,6 +480,7 @@ function vIHOP(){
 /* ---------- sortable tables: click a column name to sort ---------- */
 function cellVal(td){
   if(td.dataset.v!=null)return +td.dataset.v;
+  const nm=td.querySelector(".tl > span:last-child");if(nm)return nm.textContent.trim().toLowerCase();
   const t=td.textContent.trim(),n=parseFloat(t.replace(/[$,%]/g,""));
   return isNaN(n)?t.toLowerCase():n;
 }
@@ -487,7 +488,7 @@ function enhanceSort(root){
   for(const table of root.querySelectorAll("table.sortable:not([data-sorted])")){
     table.dataset.sorted="1";
     [...table.tHead.rows[0].cells].forEach((th,i)=>{
-      th.innerHTML=`<button class="sortbtn" data-col="${i}" aria-label="Sort by ${th.textContent}">${th.innerHTML}<span class="ar" aria-hidden="true">↕</span></button>`;
+      th.innerHTML=`<button class="sortbtn" data-col="${i}" aria-label="Sort by ${th.innerHTML.replace(/<br\s*\/?>/g," ").replace(/<[^>]+>/g,"").trim()}">${th.innerHTML}<span class="ar" aria-hidden="true">↕</span></button>`;
     });
   }
 }
@@ -495,7 +496,7 @@ function sortTable(btn){
   const table=btn.closest("table"),col=+btn.dataset.col,th=btn.parentElement;
   const rows=[...table.tBodies[0].rows],sample=cellVal(rows[0].cells[col]);
   const cur=th.getAttribute("aria-sort");
-  const dir=cur?(cur==="descending"?"ascending":"descending"):(typeof sample==="string"?"ascending":"descending");
+  const dir=cur?(cur==="descending"?"ascending":"descending"):(typeof sample==="string"||th.classList.contains("lowbest")?"ascending":"descending");
   rows.sort((a,b)=>{const x=cellVal(a.cells[col]),y=cellVal(b.cells[col]);const c=typeof x==="string"?x.localeCompare(y):x-y;return dir==="ascending"?c:-c;});
   for(const r of rows)table.tBodies[0].appendChild(r);
   for(const h of table.tHead.rows[0].cells){h.removeAttribute("aria-sort");const a=h.querySelector(".ar");if(a)a.textContent="↕";}
