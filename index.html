@@ -72,6 +72,11 @@ td.c,th.c{text-align:center}
 .alltime th,.alltime td{white-space:nowrap}
 .alltime th:first-child,.alltime td:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:inset -1px 0 0 var(--line)}
 .alltime thead th:first-child{background:light-dark(#eef3ee,#0f1a13);z-index:2}
+.sortbtn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;min-height:32px;font:inherit;color:inherit;text-align:inherit;white-space:inherit}
+.sortbtn:focus-visible{outline:3px solid var(--pylon);outline-offset:2px;border-radius:4px}
+.sortbtn .ar{font-size:10px;opacity:.45}
+th[aria-sort] .sortbtn{color:var(--ink)}th[aria-sort] .ar{opacity:1;color:var(--pylon)}
+th.n .sortbtn{justify-content:flex-end}th.c .sortbtn{justify-content:center}
 .swipe{display:none;font-size:13px;color:var(--mute);margin:0 0 6px}
 @media(max-width:600px){.swipe{display:block}.alltime .tl .badge{width:26px;height:26px;font-size:10px}.alltime .tl{gap:8px}}
 tr:last-child td{border-bottom:0}

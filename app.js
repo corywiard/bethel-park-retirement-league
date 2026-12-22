@@ -183,7 +183,7 @@ function vHistory(){
     let pw=0,pl=0;for(const g of ALLG){if(!g.po||(g.a!==t.id&&g.b!==t.id)||!ownedBy(t.id,g.y))continue;const v=winnerOf(g);if(v===t.id)pw++;else if(v)pl++;}
     return {t,cpf,cpa,pw,pl,t,titles:p.filter(x=>x.fin===1).length,finals:p.filter(x=>x.fin<=2).length,po:p.filter(x=>x.seed<=PLAYOFF_TEAMS).length,w,l,avg:p.reduce((s,x)=>s+x.fin,0)/p.length}})
     .sort((a,b)=>b.titles-a.titles||b.finals-a.finals||b.w/(b.w+b.l)-a.w/(a.w+a.l));
-  const rows=all.map(a=>`<tr><td><a class="tl" href="#team-${a.t.id}">${badge(a.t)}<span>${esc(a.t.owner)}</span></a></td><td class="n">${a.titles}</td><td class="n">${a.finals}</td><td class="n">${a.po}</td><td class="n c">${a.w}–${a.l}</td><td class="n c">${a.pw}–${a.pl}</td><td class="n">${(a.w/(a.w+a.l)*100).toFixed(1)}%</td><td class="n">${a.avg.toFixed(1)}</td><td class="n">${a.cpf.toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1})}</td><td class="n">${a.cpa.toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1})}</td></tr>`).join("");
+  const rows=all.map(a=>`<tr><td><a class="tl" href="#team-${a.t.id}">${badge(a.t)}<span>${esc(a.t.owner)}</span></a></td><td class="n">${a.titles}</td><td class="n">${a.finals}</td><td class="n">${a.po}</td><td class="n c" data-v="${(a.w/(a.w+a.l)+a.w*1e-4).toFixed(6)}">${a.w}–${a.l}</td><td class="n c" data-v="${a.pw+a.pl?(a.pw/(a.pw+a.pl)+a.pw*1e-4).toFixed(6):-1}">${a.pw}–${a.pl}</td><td class="n">${(a.w/(a.w+a.l)*100).toFixed(1)}%</td><td class="n">${a.avg.toFixed(1)}</td><td class="n">${a.cpf.toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1})}</td><td class="n">${a.cpa.toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1})}</td></tr>`).join("");
   /* record book */
   const seasons=yrs.flatMap(y=>HIST[y].teams.map(t=>({y,id:t[0],name:clean(t[1]),w:t[3],l:t[4],pf:t[6]})));
   const bestRec=seasons.reduce((a,b)=>b.w>a.w?b:a), mostPF=seasons.reduce((a,b)=>b.pf>a.pf?b:a), worst=seasons.reduce((a,b)=>b.w<a.w?b:a);
@@ -197,7 +197,7 @@ function vHistory(){
     ${fact(`Top week of ${SEASON}`,f2(hi.s),`${esc(T[hi.id].name)}, week ${hi.w}`)}
     ${fact("Worst regular season",`${worst.w}–${worst.l}`,`${esc(worst.name)}, ${worst.y}`)}
   </div>
-  <h3>All-time table</h3><p class="swipe">Swipe the table sideways to see every column →</p><div class="scroll"><table class="alltime"><thead><tr><th>Manager</th><th class="n">Titles</th><th class="n">Finals</th><th class="n">Playoffs</th><th class="n c">W–L</th><th class="n c">Playoff<br>W–L</th><th class="n">Win %</th><th class="n">Avg finish</th><th class="n">Points for</th><th class="n">Points against</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <h3>All-time table</h3><p class="swipe">Swipe the table sideways to see every column →</p><div class="scroll"><table class="alltime sortable"><thead><tr><th>Manager</th><th class="n">Titles</th><th class="n">Finals</th><th class="n">Playoffs</th><th class="n c">W–L</th><th class="n c">Playoff<br>W–L</th><th class="n">Win %</th><th class="n">Avg finish</th><th class="n">Points for</th><th class="n">Points against</th></tr></thead><tbody>${rows}</tbody></table></div>
   <p class="note" style="margin-top:10px">W–L is regular season and includes ${SEASON} games so far. Playoff W–L counts championship-bracket games only; once a team is knocked out, its consolation games don't count. First-round byes aren't wins. Points for and against are regular-season totals, including ${SEASON}. Playoffs counts seasons seeded in the top ${PLAYOFF_TEAMS}. Avg finish uses the playoff result for playoff teams and the regular-season standing for everyone else. Zac Taylor's totals start in 2022; the 2021 season, when Nathaniel Wang ran that team, isn't counted for him.</p>
   ${careerMoves()}`;
 }
@@ -215,7 +215,7 @@ function careerMoves(){
   const top=rows[0],trader=[...rows].sort((a,b)=>b.tr-a.tr)[0],still=[...rows].sort((a,b)=>a.p-b.p)[0];
   return `<h3>Trades and pickups</h3>
   <p style="margin:0 0 12px"><b>Most pickups:</b> ${esc(top.t.owner)} (${top.p}) · <b>Most trades:</b> ${esc(trader.t.owner)} (${trader.tr}) · <b>Fewest pickups:</b> ${esc(still.t.owner)} (${still.p})</p>
-  <div class="scroll"><table><thead><tr><th>Manager</th><th class="n">Pickups</th><th class="n hide-s">Drops</th><th class="n">Trades</th><th class="n">Pickups / season</th><th class="n hide-s">FAAB spent</th></tr></thead><tbody>${body}</tbody></table></div>
+  <div class="scroll"><table class="sortable"><thead><tr><th>Manager</th><th class="n">Pickups</th><th class="n hide-s">Drops</th><th class="n">Trades</th><th class="n">Pickups / season</th><th class="n hide-s">FAAB spent</th></tr></thead><tbody>${body}</tbody></table></div>
   <p class="note" style="margin-top:10px">Career totals from ESPN's transaction counts, 2021 through this season so far. Pickups include waiver claims and free agents. FAAB (waiver budget) started in 2025. Nathaniel Wang's 2021 moves aren't counted for Zac Taylor.</p>`;
 }
 
@@ -477,8 +477,35 @@ function vIHOP(){
   <p class="note" style="margin-top:10px">Last place = 10th in the regular-season standings. Punishment stats come from the league's IHOP Punishment History sheet.</p>`;
 }
 
+/* ---------- sortable tables: click a column name to sort ---------- */
+function cellVal(td){
+  if(td.dataset.v!=null)return +td.dataset.v;
+  const t=td.textContent.trim(),n=parseFloat(t.replace(/[$,%]/g,""));
+  return isNaN(n)?t.toLowerCase():n;
+}
+function enhanceSort(root){
+  for(const table of root.querySelectorAll("table.sortable:not([data-sorted])")){
+    table.dataset.sorted="1";
+    [...table.tHead.rows[0].cells].forEach((th,i)=>{
+      th.innerHTML=`<button class="sortbtn" data-col="${i}" aria-label="Sort by ${th.textContent}">${th.innerHTML}<span class="ar" aria-hidden="true">↕</span></button>`;
+    });
+  }
+}
+function sortTable(btn){
+  const table=btn.closest("table"),col=+btn.dataset.col,th=btn.parentElement;
+  const rows=[...table.tBodies[0].rows],sample=cellVal(rows[0].cells[col]);
+  const cur=th.getAttribute("aria-sort");
+  const dir=cur?(cur==="descending"?"ascending":"descending"):(typeof sample==="string"?"ascending":"descending");
+  rows.sort((a,b)=>{const x=cellVal(a.cells[col]),y=cellVal(b.cells[col]);const c=typeof x==="string"?x.localeCompare(y):x-y;return dir==="ascending"?c:-c;});
+  for(const r of rows)table.tBodies[0].appendChild(r);
+  for(const h of table.tHead.rows[0].cells){h.removeAttribute("aria-sort");const a=h.querySelector(".ar");if(a)a.textContent="↕";}
+  th.setAttribute("aria-sort",dir);th.querySelector(".ar").textContent=dir==="ascending"?"▲":"▼";
+}
+
 /* ---------- routing ---------- */
 const view=document.getElementById("view");
+const sortObserver=new MutationObserver(()=>enhanceSort(view));
+sortObserver.observe(view,{childList:true,subtree:true});
 document.getElementById("wkpill").textContent=WK[CURRENT_WEEK]&&status(CURRENT_WEEK)==="live"?`Week ${CURRENT_WEEK} · Live`:`Week ${Math.min(CURRENT_WEEK,MAXW)}`;
 document.getElementById("asof").textContent=`Data from the league on ESPN Fantasy · Last updated ${AS_OF}`;
 let curWeek=Math.min(CURRENT_WEEK,MAXW);
@@ -501,6 +528,7 @@ view.addEventListener("change",e=>{
   if(e.target.id==="pa"||e.target.id==="pb"){h2hA=+document.getElementById("pa").value;h2hB=+document.getElementById("pb").value;document.getElementById("pairbox").innerHTML=vPair();}
 });
 view.addEventListener("click",e=>{
+  const sbtn=e.target.closest(".sortbtn");if(sbtn){sortTable(sbtn);return;}
   const hb=e.target.closest("[data-h2h]");if(hb){h2hMode=hb.dataset.h2h;view.innerHTML=vH2H();return;}
   const pr=e.target.closest("[data-pair]");if(pr){[h2hA,h2hB]=pr.dataset.pair.split(",").map(Number);document.getElementById("pairbox").innerHTML=vPair();document.getElementById("pair").scrollIntoView({behavior:"smooth"});return;}
   const lk=e.target.closest("[data-luck]");if(lk){e.preventDefault();luckYear=+lk.dataset.luck;view.innerHTML=vStandings();return;}
