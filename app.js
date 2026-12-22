@@ -121,11 +121,32 @@ function vTeams(){
   <div class="tgrid">${[...TEAMS].sort((a,b)=>a.seed-b.seed).map(t=>`<a class="tcard" href="#team-${t.id}">${badge(t)}<div><b>${esc(t.name)}</b><span>${esc(t.owner)} · ${rec(t.id)} · ${ordinal(t.seed)} seed</span></div></a>`).join("")}</div>`;
 }
 
+/* Final place for a past season. Champion and runner-up come from the title game.
+   Teams knocked out earlier are ranked by regular-season seed within their exit round
+   (semifinal losers 3rd–4th, first-round losers 5th–6th); placement and consolation games don't count.
+   Teams that missed the playoffs keep their regular-season seed. */
+const FIN_CACHE={};
+function finishOf(y,r){
+  const po=HIST[y].po||PLAYOFF_TEAMS,seed=r[9];
+  if(seed>po)return seed;
+  if(r[8]===1||r[8]===2)return r[8];
+  if(!FIN_CACHE[y]){
+    const seeds=Object.fromEntries(HIST[y].teams.map(t=>[t[0],t[9]]));
+    const games=(DATA.games[y]||"").split(";").map(g=>g.split(",")).filter(g=>+g[0]>14)
+      .map(([w,a,fa,b,fb,win])=>({w:+w,loser:win==="H"?+b:win==="A"?+a:0}));
+    const out={},semi=games.filter(g=>g.w===16).map(g=>g.loser),r1=games.filter(g=>g.w===15).map(g=>g.loser);
+    semi.sort((a,b)=>seeds[a]-seeds[b]).forEach((id,i)=>out[id]=3+i);
+    r1.sort((a,b)=>seeds[a]-seeds[b]).forEach((id,i)=>out[id]=3+semi.length+i);
+    FIN_CACHE[y]=out;
+  }
+  return FIN_CACHE[y][r[0]]??r[8];
+}
+
 /* history rows for one franchise: {y,name,owner,w,l,pf,pa,fin,seed} */
 function pastFor(id){
   return Object.keys(HIST).map(Number).sort((a,b)=>b-a).map(y=>{
     const r=HIST[y].teams.find(t=>t[0]===id);
-    const owner=clean(r[2]);return {y,name:clean(r[1]),owner,own:owner===T[id].owner||owner.startsWith(T[id].owner+" &"),w:r[3],l:r[4],pf:r[6],pa:r[7],fin:r[9]>(HIST[y].po||PLAYOFF_TEAMS)?r[9]:r[8],seed:r[9],missed:r[9]>(HIST[y].po||PLAYOFF_TEAMS)};
+    const owner=clean(r[2]);return {y,name:clean(r[1]),owner,own:owner===T[id].owner||owner.startsWith(T[id].owner+" &"),w:r[3],l:r[4],pf:r[6],pa:r[7],fin:finishOf(y,r),seed:r[9],missed:r[9]>(HIST[y].po||PLAYOFF_TEAMS)};
   });
 }
 const finish=p=>p.fin===1?'<span class="trophy">🏆</span> Champion':p.fin===2?"Runner-up":p.missed?`${ordinal(p.fin)} <span style="font-size:13px;color:var(--mute)">· missed playoffs</span>`:ordinal(p.fin);
@@ -198,7 +219,7 @@ function vHistory(){
     ${fact("Worst regular season",`${worst.w}–${worst.l}`,`${esc(worst.name)}, ${worst.y}`)}
   </div>
   <h3>All-time table</h3><p class="swipe">Swipe the table sideways to see every column →</p><div class="scroll"><table class="alltime sortable"><thead><tr><th>Manager</th><th class="n">Titles</th><th class="n">Finals</th><th class="n">Playoffs</th><th class="n c">W–L</th><th class="n c">Playoff<br>W–L</th><th class="n">Win %</th><th class="n lowbest">Avg finish</th><th class="n">Points for</th><th class="n">Points against</th></tr></thead><tbody>${rows}</tbody></table></div>
-  <p class="note" style="margin-top:10px">W–L is regular season and includes ${SEASON} games so far. Playoff W–L counts championship-bracket games only; once a team is knocked out, its consolation games don't count. First-round byes aren't wins. Points for and against are regular-season totals, including ${SEASON}. Playoffs counts seasons seeded in the top ${PLAYOFF_TEAMS}. Avg finish uses the playoff result for playoff teams and the regular-season standing for everyone else. Zac Taylor's totals start in 2022; the 2021 season, when Nathaniel Wang ran that team, isn't counted for him.</p>
+  <p class="note" style="margin-top:10px">W–L is regular season and includes ${SEASON} games so far. Playoff W–L counts championship-bracket games only; once a team is knocked out, its consolation games don't count. First-round byes aren't wins. Points for and against are regular-season totals, including ${SEASON}. Playoffs counts seasons seeded in the top ${PLAYOFF_TEAMS}. Avg finish: champion 1st, runner-up 2nd; other playoff teams are ranked by regular-season seed within the round they went out (semifinal losers 3rd–4th, first-round losers 5th–6th), and teams that missed the playoffs keep their regular-season seed. Zac Taylor's totals start in 2022; the 2021 season, when Nathaniel Wang ran that team, isn't counted for him.</p>
   ${careerMoves()}`;
 }
 /* career trades and pickups: ESPN's official per-season counters (past seasons in DATA.moves, this season in cur.json) */
